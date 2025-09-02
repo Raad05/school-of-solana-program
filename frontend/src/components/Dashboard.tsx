@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { useCrowdfunding } from "@/hooks/useCrowdfunding";
@@ -44,6 +44,12 @@ interface CampaignData {
   };
 }
 
+interface Toast {
+  id: string;
+  message: string;
+  type: 'success' | 'error' | 'info';
+}
+
 export const Dashboard: React.FC = () => {
   const { connected, publicKey } = useWallet();
   const { createCampaign, fundCampaign, getAllCampaigns, withdrawFunds } =
@@ -63,13 +69,26 @@ export const Dashboard: React.FC = () => {
     [key: string]: string;
   }>({});
 
-  useEffect(() => {
-    if (connected && campaigns.length === 0) {
-      loadCampaigns();
-    }
-  }, [connected, campaigns.length]);
+  // Toast state
+  const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const loadCampaigns = async () => {
+  // Toast helper functions
+  const showToast = (message: string, type: 'success' | 'error' | 'info') => {
+    const id = Date.now().toString();
+    const newToast = { id, message, type };
+    setToasts(prev => [...prev, newToast]);
+    
+    // Auto remove after 5 seconds
+    setTimeout(() => {
+      setToasts(prev => prev.filter(toast => toast.id !== id));
+    }, 5000);
+  };
+
+  const removeToast = (id: string) => {
+    setToasts(prev => prev.filter(toast => toast.id !== id));
+  };
+
+  const loadCampaigns = useCallback(async () => {
     setLoading(true);
     try {
       const campaignData = await getAllCampaigns();
@@ -79,7 +98,13 @@ export const Dashboard: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [getAllCampaigns]);
+
+  useEffect(() => {
+    if (connected && campaigns.length === 0) {
+      loadCampaigns();
+    }
+  }, [connected, campaigns.length, loadCampaigns]);
 
   const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,6 +116,8 @@ export const Dashboard: React.FC = () => {
       const targetAmountSol = parseFloat(targetAmount); // Keep in SOL, let useCrowdfunding convert
 
       await createCampaign(title, description, targetAmountSol, deadlineDate);
+      
+      showToast(`Campaign "${title}" created successfully!`, 'success');
 
       // Reset form
       setTitle("");
@@ -103,7 +130,7 @@ export const Dashboard: React.FC = () => {
       await loadCampaigns();
     } catch (error) {
       console.error("Error creating campaign:", error);
-      alert(`Error creating campaign: ${error}`);
+      showToast(`Error creating campaign: ${error instanceof Error ? error.message : 'Unknown error'}`, 'error');
     } finally {
       setLoading(false);
     }
@@ -120,6 +147,8 @@ export const Dashboard: React.FC = () => {
     try {
       const amountSol = parseFloat(amount); // Keep in SOL, let useCrowdfunding convert
       await fundCampaign(campaignPda, amountSol);
+      
+      showToast(`Successfully contributed ${amountSol} SOL to the campaign!`, 'success');
 
       // Reset funding amount
       setFundingAmounts({ ...fundingAmounts, [campaignKey]: "" });
@@ -128,7 +157,7 @@ export const Dashboard: React.FC = () => {
       await loadCampaigns();
     } catch (error) {
       console.error("Error funding campaign:", error);
-      alert(`Error funding campaign: ${error}`);
+      showToast(`Error funding campaign: ${error instanceof Error ? error.message : 'Unknown error'}`, 'error');
     } finally {
       setLoading(false);
     }
@@ -138,10 +167,11 @@ export const Dashboard: React.FC = () => {
     setLoading(true);
     try {
       await withdrawFunds(campaignPda);
+      showToast('Funds withdrawn successfully!', 'success');
       await loadCampaigns();
     } catch (error) {
       console.error("Error withdrawing funds:", error);
-      alert(`Error withdrawing funds: ${error}`);
+      showToast(`Error withdrawing funds: ${error instanceof Error ? error.message : 'Unknown error'}`, 'error');
     } finally {
       setLoading(false);
     }
@@ -152,7 +182,15 @@ export const Dashboard: React.FC = () => {
   };
 
   const formatDate = (timestamp: number) => {
-    return new Date(timestamp * 1000).toLocaleDateString();
+    const date = new Date(timestamp * 1000);
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
   };
 
   const isExpired = (deadline: number) => {
@@ -600,6 +638,37 @@ export const Dashboard: React.FC = () => {
             </div>
           </div>
         )}
+      </div>
+
+      {/* Toast Container */}
+      <div className="fixed top-4 right-4 z-50 space-y-2">
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            className={`max-w-sm p-4 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out ${
+              toast.type === 'success'
+                ? 'bg-green-500 text-white'
+                : toast.type === 'error'
+                ? 'bg-red-500 text-white'
+                : 'bg-blue-500 text-white'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {toast.type === 'success' && <CheckCircle className="h-5 w-5" />}
+                {toast.type === 'error' && <XCircle className="h-5 w-5" />}
+                {toast.type === 'info' && <AlertCircle className="h-5 w-5" />}
+                <span className="text-sm font-medium">{toast.message}</span>
+              </div>
+              <button
+                onClick={() => removeToast(toast.id)}
+                className="ml-2 text-white hover:text-gray-200 transition-colors"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -47,7 +47,7 @@ interface CampaignData {
 interface Toast {
   id: string;
   message: string;
-  type: 'success' | 'error' | 'info';
+  type: "success" | "error" | "info";
 }
 
 export const Dashboard: React.FC = () => {
@@ -73,19 +73,19 @@ export const Dashboard: React.FC = () => {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   // Toast helper functions
-  const showToast = (message: string, type: 'success' | 'error' | 'info') => {
+  const showToast = (message: string, type: "success" | "error" | "info") => {
     const id = Date.now().toString();
     const newToast = { id, message, type };
-    setToasts(prev => [...prev, newToast]);
-    
+    setToasts((prev) => [...prev, newToast]);
+
     // Auto remove after 5 seconds
     setTimeout(() => {
-      setToasts(prev => prev.filter(toast => toast.id !== id));
+      setToasts((prev) => prev.filter((toast) => toast.id !== id));
     }, 5000);
   };
 
   const removeToast = (id: string) => {
-    setToasts(prev => prev.filter(toast => toast.id !== id));
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
   };
 
   const loadCampaigns = useCallback(async () => {
@@ -116,8 +116,8 @@ export const Dashboard: React.FC = () => {
       const targetAmountSol = parseFloat(targetAmount); // Keep in SOL, let useCrowdfunding convert
 
       await createCampaign(title, description, targetAmountSol, deadlineDate);
-      
-      showToast(`Campaign "${title}" created successfully!`, 'success');
+
+      showToast(`Campaign "${title}" created successfully!`, "success");
 
       // Reset form
       setTitle("");
@@ -130,7 +130,12 @@ export const Dashboard: React.FC = () => {
       await loadCampaigns();
     } catch (error) {
       console.error("Error creating campaign:", error);
-      showToast(`Error creating campaign: ${error instanceof Error ? error.message : 'Unknown error'}`, 'error');
+      showToast(
+        `Error creating campaign: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`,
+        "error"
+      );
     } finally {
       setLoading(false);
     }
@@ -147,8 +152,11 @@ export const Dashboard: React.FC = () => {
     try {
       const amountSol = parseFloat(amount); // Keep in SOL, let useCrowdfunding convert
       await fundCampaign(campaignPda, amountSol);
-      
-      showToast(`Successfully contributed ${amountSol} SOL to the campaign!`, 'success');
+
+      showToast(
+        `Successfully contributed ${amountSol} SOL to the campaign!`,
+        "success"
+      );
 
       // Reset funding amount
       setFundingAmounts({ ...fundingAmounts, [campaignKey]: "" });
@@ -157,7 +165,12 @@ export const Dashboard: React.FC = () => {
       await loadCampaigns();
     } catch (error) {
       console.error("Error funding campaign:", error);
-      showToast(`Error funding campaign: ${error instanceof Error ? error.message : 'Unknown error'}`, 'error');
+      showToast(
+        `Error funding campaign: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`,
+        "error"
+      );
     } finally {
       setLoading(false);
     }
@@ -167,11 +180,16 @@ export const Dashboard: React.FC = () => {
     setLoading(true);
     try {
       await withdrawFunds(campaignPda);
-      showToast('Funds withdrawn successfully!', 'success');
+      showToast("Funds withdrawn successfully!", "success");
       await loadCampaigns();
     } catch (error) {
       console.error("Error withdrawing funds:", error);
-      showToast(`Error withdrawing funds: ${error instanceof Error ? error.message : 'Unknown error'}`, 'error');
+      showToast(
+        `Error withdrawing funds: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`,
+        "error"
+      );
     } finally {
       setLoading(false);
     }
@@ -447,194 +465,202 @@ export const Dashboard: React.FC = () => {
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-              {campaigns.map((campaign) => {
-                const campaignKey = campaign.publicKey.toString();
-                const progress = getProgress(
-                  campaign.account.currentAmount,
-                  campaign.account.targetAmount
-                );
-                const expired = isExpired(campaign.account.deadline);
-                const isCreator =
-                  campaign.account.creator.toString() === publicKey?.toString();
+              {campaigns
+                .sort((a, b) => b.account.createdAt - a.account.createdAt) // Sort by creation date (newest first)
+                .map((campaign) => {
+                  const campaignKey = campaign.publicKey.toString();
+                  const progress = getProgress(
+                    campaign.account.currentAmount,
+                    campaign.account.targetAmount
+                  );
+                  const expired = isExpired(campaign.account.deadline);
+                  const isCreator =
+                    campaign.account.creator.toString() ===
+                    publicKey?.toString();
 
-                return (
-                  <Card
-                    key={campaignKey}
-                    className="group flex flex-col shadow-lg hover:shadow-xl transition-all duration-300 border-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm overflow-hidden"
-                  >
-                    {/* Status Badge */}
-                    <div className="absolute top-4 right-4 z-10">
-                      {expired ? (
-                        <div className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
-                          <XCircle className="h-3 w-3" />
-                          Expired
-                        </div>
-                      ) : campaign.account.isActive ? (
-                        <div className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
-                          <CheckCircle className="h-3 w-3" />
-                          Active
-                        </div>
-                      ) : (
-                        <div className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
-                          <AlertCircle className="h-3 w-3" />
-                          Inactive
-                        </div>
-                      )}
-                    </div>
-
-                    <CardHeader className="pb-4 pt-6">
-                      <CardTitle className="text-xl group-hover:text-blue-600 transition-colors duration-200 pr-20">
-                        {campaign.account.title}
-                      </CardTitle>
-                      <CardDescription className="text-base line-clamp-3 leading-relaxed">
-                        {campaign.account.description}
-                      </CardDescription>
-                      {isCreator && (
-                        <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1 w-fit">
-                          <User className="h-3 w-3" />
-                          Your Campaign
-                        </div>
-                      )}
-                    </CardHeader>
-
-                    <CardContent className="flex-1 space-y-6">
-                      {/* Enhanced Progress Bar */}
-                      <div className="space-y-3">
-                        <div className="flex justify-between items-end">
-                          <span className="text-sm font-medium text-muted-foreground">
-                            Funding Progress
-                          </span>
-                          <span className="text-lg font-bold text-foreground">
-                            {progress.toFixed(1)}%
-                          </span>
-                        </div>
-                        <div className="relative">
-                          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">
-                            <div
-                              className="bg-gradient-to-r from-blue-500 to-purple-600 h-3 rounded-full transition-all duration-500 ease-out shadow-sm"
-                              style={{ width: `${Math.min(progress, 100)}%` }}
-                            />
+                  return (
+                    <Card
+                      key={campaignKey}
+                      className="group flex flex-col shadow-lg hover:shadow-xl transition-all duration-300 border-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm overflow-hidden"
+                    >
+                      {/* Status Badge */}
+                      <div className="absolute top-4 right-4 z-10">
+                        {expired ? (
+                          <div className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
+                            <XCircle className="h-3 w-3" />
+                            Expired
                           </div>
-                          {progress >= 100 && (
-                            <div className="absolute -top-1 -right-1">
-                              <CheckCircle className="h-5 w-5 text-green-500" />
+                        ) : campaign.account.isActive ? (
+                          <div className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
+                            <CheckCircle className="h-3 w-3" />
+                            Active
+                          </div>
+                        ) : (
+                          <div className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
+                            <AlertCircle className="h-3 w-3" />
+                            Inactive
+                          </div>
+                        )}
+                      </div>
+
+                      <CardHeader className="pb-4 pt-6">
+                        <CardTitle className="text-xl group-hover:text-blue-600 transition-colors duration-200 pr-20">
+                          {campaign.account.title}
+                        </CardTitle>
+                        <CardDescription className="text-base line-clamp-3 leading-relaxed">
+                          {campaign.account.description}
+                        </CardDescription>
+                        {isCreator && (
+                          <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1 w-fit">
+                            <User className="h-3 w-3" />
+                            Your Campaign
+                          </div>
+                        )}
+                      </CardHeader>
+
+                      <CardContent className="flex-1 space-y-6">
+                        {/* Enhanced Progress Bar */}
+                        <div className="space-y-3">
+                          <div className="flex justify-between items-end">
+                            <span className="text-sm font-medium text-muted-foreground">
+                              Funding Progress
+                            </span>
+                            <span className="text-lg font-bold text-foreground">
+                              {progress.toFixed(1)}%
+                            </span>
+                          </div>
+                          <div className="relative">
+                            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">
+                              <div
+                                className="bg-gradient-to-r from-blue-500 to-purple-600 h-3 rounded-full transition-all duration-500 ease-out shadow-sm"
+                                style={{ width: `${Math.min(progress, 100)}%` }}
+                              />
                             </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Enhanced Stats Grid */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl">
-                          <div className="flex items-center gap-2 mb-2">
-                            <Target className="h-4 w-4 text-blue-600" />
-                            <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">
-                              Target
-                            </span>
+                            {progress >= 100 && (
+                              <div className="absolute -top-1 -right-1">
+                                <CheckCircle className="h-5 w-5 text-green-500" />
+                              </div>
+                            )}
                           </div>
-                          <p className="text-lg font-bold text-blue-900 dark:text-blue-100">
-                            {formatSOL(campaign.account.targetAmount)} SOL
-                          </p>
                         </div>
 
-                        <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-xl">
-                          <div className="flex items-center gap-2 mb-2">
-                            <TrendingUp className="h-4 w-4 text-green-600" />
-                            <span className="text-xs font-medium text-green-600 uppercase tracking-wide">
-                              Raised
-                            </span>
+                        {/* Enhanced Stats Grid */}
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Target className="h-4 w-4 text-blue-600" />
+                              <span className="text-xs font-medium text-blue-600 uppercase tracking-wide">
+                                Target
+                              </span>
+                            </div>
+                            <p className="text-lg font-bold text-blue-900 dark:text-blue-100">
+                              {formatSOL(campaign.account.targetAmount)} SOL
+                            </p>
                           </div>
-                          <p className="text-lg font-bold text-green-900 dark:text-green-100">
-                            {formatSOL(campaign.account.currentAmount)} SOL
-                          </p>
-                        </div>
 
-                        <div className="bg-orange-50 dark:bg-orange-900/20 p-4 rounded-xl">
-                          <div className="flex items-center gap-2 mb-2">
-                            <Clock className="h-4 w-4 text-orange-600" />
-                            <span className="text-xs font-medium text-orange-600 uppercase tracking-wide">
-                              Deadline
-                            </span>
+                          <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-xl">
+                            <div className="flex items-center gap-2 mb-2">
+                              <TrendingUp className="h-4 w-4 text-green-600" />
+                              <span className="text-xs font-medium text-green-600 uppercase tracking-wide">
+                                Raised
+                              </span>
+                            </div>
+                            <p className="text-lg font-bold text-green-900 dark:text-green-100">
+                              {formatSOL(campaign.account.currentAmount)} SOL
+                            </p>
                           </div>
-                          <p
-                            className={`text-sm font-semibold ${
-                              expired
-                                ? "text-red-600"
-                                : "text-orange-900 dark:text-orange-100"
-                            }`}
+
+                          <div className="bg-orange-50 dark:bg-orange-900/20 p-4 rounded-xl">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Clock className="h-4 w-4 text-orange-600" />
+                              <span className="text-xs font-medium text-orange-600 uppercase tracking-wide">
+                                Deadline
+                              </span>
+                            </div>
+                            <p
+                              className={`text-sm font-semibold ${
+                                expired
+                                  ? "text-red-600"
+                                  : "text-orange-900 dark:text-orange-100"
+                              }`}
+                            >
+                              {formatDate(campaign.account.deadline)}
+                            </p>
+                          </div>
+
+                          <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-xl">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Users className="h-4 w-4 text-purple-600" />
+                              <span className="text-xs font-medium text-purple-600 uppercase tracking-wide">
+                                Status
+                              </span>
+                            </div>
+                            <p className="text-sm font-semibold text-purple-900 dark:text-purple-100">
+                              {campaign.account.isActive
+                                ? "Active"
+                                : "Inactive"}
+                            </p>
+                          </div>
+                        </div>
+                      </CardContent>
+
+                      <CardFooter className="flex flex-col gap-3 pt-6 bg-gray-50/50 dark:bg-slate-800/50">
+                        {/* Fund Campaign */}
+                        <div className="flex w-full gap-3">
+                          <Input
+                            type="number"
+                            step="0.001"
+                            min="0.001"
+                            placeholder="Amount in SOL"
+                            value={fundingAmounts[campaignKey] || ""}
+                            onChange={(e) =>
+                              setFundingAmounts({
+                                ...fundingAmounts,
+                                [campaignKey]: e.target.value,
+                              })
+                            }
+                            disabled={expired || !campaign.account.isActive}
+                            className="flex-1 h-11"
+                          />
+                          <Button
+                            onClick={() =>
+                              handleFundCampaign(
+                                campaign.publicKey,
+                                campaignKey
+                              )
+                            }
+                            disabled={
+                              loading ||
+                              expired ||
+                              !campaign.account.isActive ||
+                              !fundingAmounts[campaignKey]
+                            }
+                            className="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white border-0 px-6 h-11"
                           >
-                            {formatDate(campaign.account.deadline)}
-                          </p>
+                            Fund
+                          </Button>
                         </div>
 
-                        <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-xl">
-                          <div className="flex items-center gap-2 mb-2">
-                            <Users className="h-4 w-4 text-purple-600" />
-                            <span className="text-xs font-medium text-purple-600 uppercase tracking-wide">
-                              Status
-                            </span>
-                          </div>
-                          <p className="text-sm font-semibold text-purple-900 dark:text-purple-100">
-                            {campaign.account.isActive ? "Active" : "Inactive"}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-
-                    <CardFooter className="flex flex-col gap-3 pt-6 bg-gray-50/50 dark:bg-slate-800/50">
-                      {/* Fund Campaign */}
-                      <div className="flex w-full gap-3">
-                        <Input
-                          type="number"
-                          step="0.001"
-                          min="0.001"
-                          placeholder="Amount in SOL"
-                          value={fundingAmounts[campaignKey] || ""}
-                          onChange={(e) =>
-                            setFundingAmounts({
-                              ...fundingAmounts,
-                              [campaignKey]: e.target.value,
-                            })
-                          }
-                          disabled={expired || !campaign.account.isActive}
-                          className="flex-1 h-11"
-                        />
-                        <Button
-                          onClick={() =>
-                            handleFundCampaign(campaign.publicKey, campaignKey)
-                          }
-                          disabled={
-                            loading ||
-                            expired ||
-                            !campaign.account.isActive ||
-                            !fundingAmounts[campaignKey]
-                          }
-                          className="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white border-0 px-6 h-11"
-                        >
-                          Fund
-                        </Button>
-                      </div>
-
-                      {/* Withdraw Button (only for campaign creator) */}
-                      {isCreator && (
-                        <Button
-                          variant="outline"
-                          className="w-full h-11 border-2 hover:bg-orange-50 hover:border-orange-300 dark:hover:bg-orange-900/20"
-                          onClick={() => handleWithdraw(campaign.publicKey)}
-                          disabled={loading}
-                        >
-                          {loading ? (
-                            <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                          ) : (
-                            <Wallet className="mr-2 h-4 w-4" />
-                          )}
-                          Withdraw Funds
-                        </Button>
-                      )}
-                    </CardFooter>
-                  </Card>
-                );
-              })}
+                        {/* Withdraw Button (only for campaign creator) */}
+                        {isCreator && (
+                          <Button
+                            variant="outline"
+                            className="w-full h-11 border-2 hover:bg-orange-50 hover:border-orange-300 dark:hover:bg-orange-900/20"
+                            onClick={() => handleWithdraw(campaign.publicKey)}
+                            disabled={loading}
+                          >
+                            {loading ? (
+                              <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                              <Wallet className="mr-2 h-4 w-4" />
+                            )}
+                            Withdraw Funds
+                          </Button>
+                        )}
+                      </CardFooter>
+                    </Card>
+                  );
+                })}
             </div>
           </div>
         )}
@@ -646,18 +672,20 @@ export const Dashboard: React.FC = () => {
           <div
             key={toast.id}
             className={`max-w-sm p-4 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out ${
-              toast.type === 'success'
-                ? 'bg-green-500 text-white'
-                : toast.type === 'error'
-                ? 'bg-red-500 text-white'
-                : 'bg-blue-500 text-white'
+              toast.type === "success"
+                ? "bg-green-500 text-white"
+                : toast.type === "error"
+                ? "bg-red-500 text-white"
+                : "bg-blue-500 text-white"
             }`}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                {toast.type === 'success' && <CheckCircle className="h-5 w-5" />}
-                {toast.type === 'error' && <XCircle className="h-5 w-5" />}
-                {toast.type === 'info' && <AlertCircle className="h-5 w-5" />}
+                {toast.type === "success" && (
+                  <CheckCircle className="h-5 w-5" />
+                )}
+                {toast.type === "error" && <XCircle className="h-5 w-5" />}
+                {toast.type === "info" && <AlertCircle className="h-5 w-5" />}
                 <span className="text-sm font-medium">{toast.message}</span>
               </div>
               <button

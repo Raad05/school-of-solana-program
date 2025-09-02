@@ -1,6 +1,6 @@
 # Project Description
 
-**Deployed Frontend URL:** [TODO: Add your deployed frontend URL here]
+**Deployed Frontend URL:** https://solana-fundme.vercel.app
 
 **Solana Program ID:** 9ne8yuuK419t5VCHFojGUftW1ByUbafjbhq9Hq7JNkqG
 
